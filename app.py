@@ -132,8 +132,12 @@ st.session_state.setdefault("login_fails", 0)
 
 with st.sidebar:
     user = st.session_state.user
+    use_cloud = db.is_supabase()
+    id_label = "Email" if use_cloud else "帳號"
     if user:
         st.success(f"👋 {user['name']}（已登入）")
+        if use_cloud:
+            st.caption("☁️ 已連線至 Supabase 雲端資料庫")
         if st.button("登出", width="stretch"):
             st.session_state.user = None
             st.rerun()
@@ -142,22 +146,22 @@ with st.sidebar:
             tab_in, tab_up = st.tabs(["登入", "註冊"])
             with tab_in:
                 with st.form("login_form"):
-                    lu = st.text_input("帳號")
+                    lu = st.text_input(id_label)
                     lp = st.text_input("密碼", type="password")
                     if st.form_submit_button("登入", width="stretch"):
                         if st.session_state.login_fails >= 5:
                             st.error("嘗試次數過多，請重新整理頁面後再試。")
                         else:
-                            uid = db.authenticate(lu, lp)
-                            if uid:
-                                st.session_state.user = {"id": uid, "name": lu.strip()}
+                            auth_user = db.authenticate(lu, lp)
+                            if auth_user:
+                                st.session_state.user = auth_user
                                 st.session_state.login_fails = 0
                                 st.rerun()
                             st.session_state.login_fails += 1
-                            st.error("帳號或密碼錯誤")
+                            st.error(f"{id_label}或密碼錯誤（若剛註冊，請確認已完成信箱驗證）" if use_cloud else "帳號或密碼錯誤")
             with tab_up:
                 with st.form("register_form"):
-                    ru = st.text_input("設定帳號")
+                    ru = st.text_input(f"設定{id_label}")
                     rp = st.text_input("設定密碼（至少 8 字元）", type="password")
                     if st.form_submit_button("註冊", width="stretch"):
                         ok, msg = db.register(ru, rp)
@@ -479,7 +483,7 @@ else:  # 歷史紀錄
             "fpg": fpg, "tg": tg, "hdl": hdl, "abnormal": criteria_count, "score": score,
         }
         if user:
-            db.add_record(user["id"], rec)
+            db.add_record(user, rec)
         else:
             labels = dict(db.RECORD_COLUMNS)
             st.session_state.history.append(
@@ -487,7 +491,7 @@ else:  # 歷史紀錄
             )
         st.success("已儲存！")
 
-    records = db.list_records(user["id"]) if user else st.session_state.history
+    records = db.list_records(user) if user else st.session_state.history
     if records:
         df = pd.DataFrame(records)
         st.dataframe(df, hide_index=True, width="stretch")
@@ -499,7 +503,7 @@ else:  # 歷史紀錄
         d1.download_button("⬇️ 下載 CSV", df.to_csv(index=False).encode("utf-8-sig"), "health_history.csv", "text/csv")
         if d2.button("🗑️ 清除紀錄"):
             if user:
-                db.clear_records(user["id"])
+                db.clear_records(user)
             else:
                 st.session_state.history = []
             st.rerun()
