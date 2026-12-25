@@ -1,6 +1,7 @@
 """以 reportlab 產生 PDF 健康報告（使用內建 CID 繁體中文字型，不需另外附字型檔）。"""
 from datetime import datetime
 from io import BytesIO
+from pathlib import Path
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -8,10 +9,36 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-FONT = "MSung-Light"
-pdfmetrics.registerFont(UnicodeCIDFont(FONT))
+
+def _register_cjk_font() -> str:
+    """優先使用系統 CJK TTF/TTC 字型，找不到時退回 STSong-Light（避免 MSung-Light 在部分閱讀器亂碼）。"""
+    candidates = [
+        (r"C:\Windows\Fonts\msjh.ttc", 0),
+        (r"C:\Windows\Fonts\mingliu.ttc", 0),
+        ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", 0),
+        ("/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc", 0),
+        ("/usr/share/fonts/truetype/noto/NotoSansTC-Regular.ttf", None),
+        ("/usr/share/fonts/opentype/noto/NotoSansTC-Regular.otf", None),
+        ("/System/Library/Fonts/PingFang.ttc", 0),
+    ]
+    for path, subidx in candidates:
+        if Path(path).exists():
+            try:
+                if subidx is None:
+                    pdfmetrics.registerFont(TTFont("CJK", path))
+                else:
+                    pdfmetrics.registerFont(TTFont("CJK", path, subfontIndex=subidx))
+                return "CJK"
+            except Exception:
+                continue
+    pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
+    return "STSong-Light"
+
+
+FONT = _register_cjk_font()
 
 _INDIGO = colors.HexColor("#4f46e5")
 
