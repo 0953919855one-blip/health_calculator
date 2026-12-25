@@ -2,3 +2,8 @@
 __pycache__/
 *.pyc
 .DS_Store
+# 本機資料庫（含使用者帳號與健康紀錄，切勿上傳）
+data/
+*.db
+.streamlit/secrets.toml
+app_original.py
