@@ -47,11 +47,14 @@ streamlit run app.py
 2. 點 **Create app** → 選擇此 repository、branch 為 `main`、主檔案 `app.py`。
 3. 按 **Deploy**，約 1~2 分鐘後會得到公開網址。
 
-> [!WARNING]
-> Streamlit Community Cloud 的檔案系統是**暫時性**的：服務重啟或重新部署後，SQLite 資料庫會被清空。
-> 若要長期保存使用者資料，請把 `db.py` 改接外部資料庫（如 Supabase / Neon PostgreSQL），
-> 或自行部署到有持久化磁碟的主機（Docker、Render、Fly.io 等）。
-> 資料庫路徑可用環境變數 `HEALTH_DB` 指定。
+> [!TIP]
+> 本專案已支援 **Supabase**（PostgreSQL + Auth + RLS）作為雲端持久化資料庫。
+> 在 Streamlit Community Cloud 的 **Settings → Secrets** 加入：
+> ```toml
+> SUPABASE_URL = "https://<your-project-ref>.supabase.co"
+> SUPABASE_KEY = "<your-publishable-key>"
+> ```
+> 若未設定上述環境變數／Secrets，程式會自動退回本機 SQLite（可用 `HEALTH_DB` 指定路徑）。
 
 ## 🗂️ 專案結構
 
